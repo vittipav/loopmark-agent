@@ -59,7 +59,7 @@ def complaints_agent(monkeypatch):
     def use(tool_rounds: int | None, limit: int) -> list[int]:
         router = GenericFakeChatModel(messages=iter([AIMessage(content="complaint")]))
         model = _complaints_model(calls, tool_rounds)
-        monkeypatch.setattr(graph, "ChatOpenAI", lambda *a, **k: router)
+        monkeypatch.setattr(graph, "ChatAnthropic", lambda *a, **k: router)
         monkeypatch.setattr(sub_agents, "_make_llm", lambda *a, **k: model)
         monkeypatch.setattr(config, "AGENT_RECURSION_LIMIT", limit)
         return calls

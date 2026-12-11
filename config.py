@@ -24,9 +24,12 @@ def _recursion_limit_from_env() -> int:
 
 
 class Config:
-    OPENAI_API_KEY: str = os.getenv("OPENAI_API_KEY", "")
-    OPENAI_MODEL: str = os.getenv("OPENAI_MODEL", "gpt-4o")
-    OPENAI_TEMPERATURE: float = float(os.getenv("OPENAI_TEMPERATURE", "0.7"))
+    ANTHROPIC_API_KEY: str = os.getenv("ANTHROPIC_API_KEY", "")
+    ANTHROPIC_MODEL: str = os.getenv("ANTHROPIC_MODEL", "claude-opus-5-5")
+    # How hard Claude thinks before answering: low | medium | high | xhigh | max.
+    # Lower is faster and cheaper. The router that picks a sub-agent always uses "low".
+    ANTHROPIC_EFFORT: str = os.getenv("ANTHROPIC_EFFORT", "medium")
+    ANTHROPIC_MAX_TOKENS: int = int(os.getenv("ANTHROPIC_MAX_TOKENS", "16000"))
     # LangGraph recursion limit for one agent turn: a cap on graph steps (node
     # executions), not an exact budget of model calls. Without it, LangGraph's own
     # default (10,000+) lets a model stuck calling tools run thousands of calls.

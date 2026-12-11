@@ -43,12 +43,12 @@ def run_agent(
     Args:
         message: User input text.
         history: Optional prior conversation messages for multi-turn chat.
-        model: Optional OpenAI model override for this turn only (e.g. gpt-4o-mini).
+        model: Optional Claude model override for this turn only (e.g. claude-sonnet-5-5).
 
     Returns:
         AgentResult with reply text, routed intent, and full message history.
     """
-    selected_model = model or config.OPENAI_MODEL
+    selected_model = model or config.ANTHROPIC_MODEL
     graph = get_marketing_graph()
     conversation: list[BaseMessage] = list(history or [])
     conversation.append(HumanMessage(content=message.strip()))
@@ -74,6 +74,6 @@ def run_agent(
     intent = result.get("intent", "unknown")
 
     ai_messages = [m for m in updated_messages if isinstance(m, AIMessage)]
-    reply = ai_messages[-1].content if ai_messages else ""
+    reply = ai_messages[-1].text if ai_messages else ""
 
     return AgentResult(reply=reply, intent=intent, messages=updated_messages)

@@ -19,7 +19,7 @@ from __future__ import annotations
 from functools import lru_cache
 from typing import Literal
 
-from langchain_openai import ChatOpenAI
+from langchain_anthropic import ChatAnthropic
 from langgraph.graph import StateGraph, START, END
 from langgraph.graph.message import add_messages
 from typing_extensions import TypedDict, Annotated, NotRequired
@@ -64,34 +64,36 @@ def route_intent(state: GraphState) -> GraphState:
     """Classify the latest user message into an intent label."""
     user_input = state["messages"][-1].content if state["messages"] else ""
     router_prompt = get_router_prompt()
-    model = state.get("model") or config.OPENAI_MODEL
-    llm = ChatOpenAI(
+    model = state.get("model") or config.ANTHROPIC_MODEL
+    llm = ChatAnthropic(
         model=model,
-        temperature=0,
-        api_key=config.OPENAI_API_KEY,
+        api_key=config.ANTHROPIC_API_KEY,
+        max_tokens=1024,
+        output_config={"effort": "low"},
     )
     chain = router_prompt | llm
     result = chain.invoke({"user_input": user_input})
-    intent = result.content.strip().lower()
+    # Claude replies with content blocks (thinking + text); .text joins the text blocks.
+    intent = result.text.strip().lower()
     if intent not in ("complaint", "posting", "funnel"):
         intent = "unknown"
     return {"intent": intent, "messages": state["messages"], "model": model}
 
 
 def complaints_node(state: GraphState) -> GraphState:
-    agent = _get_complaints_agent(state.get("model") or config.OPENAI_MODEL)
+    agent = _get_complaints_agent(state.get("model") or config.ANTHROPIC_MODEL)
     result = agent.invoke({"messages": state["messages"]})
     return {"messages": result["messages"], "intent": state["intent"]}
 
 
 def posting_node(state: GraphState) -> GraphState:
-    agent = _get_posting_agent(state.get("model") or config.OPENAI_MODEL)
+    agent = _get_posting_agent(state.get("model") or config.ANTHROPIC_MODEL)
     result = agent.invoke({"messages": state["messages"]})
     return {"messages": result["messages"], "intent": state["intent"]}
 
 
 def funnel_node(state: GraphState) -> GraphState:
-    agent = _get_funnel_agent(state.get("model") or config.OPENAI_MODEL)
+    agent = _get_funnel_agent(state.get("model") or config.ANTHROPIC_MODEL)
     result = agent.invoke({"messages": state["messages"]})
     return {"messages": result["messages"], "intent": state["intent"]}
 

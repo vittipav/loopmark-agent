@@ -66,9 +66,9 @@ app = typer.Typer(
 
 
 def _require_api_key() -> None:
-    if not config.OPENAI_API_KEY or config.OPENAI_API_KEY.startswith("sk-..."):
+    if not config.ANTHROPIC_API_KEY or config.ANTHROPIC_API_KEY.startswith("sk-ant-..."):
         console.print(
-            "[error]ERROR:[/error] Set OPENAI_API_KEY in your .env file "
+            "[error]ERROR:[/error] Set ANTHROPIC_API_KEY in your .env file "
             "(copy .env.example → .env), or export it in your shell."
         )
         raise typer.Exit(code=1)
@@ -76,7 +76,7 @@ def _require_api_key() -> None:
 
 @app.command()
 def chat(
-    model: str = typer.Option(None, help="Override the OpenAI model (e.g. gpt-4o-mini)"),
+    model: str = typer.Option(None, help="Override the Claude model (e.g. claude-sonnet-5-5)"),
     verbose: bool = typer.Option(False, "--verbose", "-v", help="Show routing intent labels"),
 ):
     """Start an interactive marketing agent session."""

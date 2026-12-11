@@ -7,7 +7,7 @@ thin helper that returns a plain string response.
 
 from __future__ import annotations
 
-from langchain_openai import ChatOpenAI
+from langchain_anthropic import ChatAnthropic
 from langgraph.prebuilt import create_react_agent
 
 from config import config
@@ -24,11 +24,13 @@ from tools.funnel_tools import FUNNEL_TOOLS
 from tools.audience_tools import AUDIENCE_TOOLS
 
 
-def _make_llm(temperature: float | None = None, *, model: str | None = None) -> ChatOpenAI:
-    return ChatOpenAI(
-        model=model or config.OPENAI_MODEL,
-        temperature=temperature if temperature is not None else config.OPENAI_TEMPERATURE,
-        api_key=config.OPENAI_API_KEY,
+def _make_llm(*, model: str | None = None) -> ChatAnthropic:
+    # Current Claude models reject temperature; output_config.effort sets how hard they think.
+    return ChatAnthropic(
+        model=model or config.ANTHROPIC_MODEL,
+        api_key=config.ANTHROPIC_API_KEY,
+        max_tokens=config.ANTHROPIC_MAX_TOKENS,
+        output_config={"effort": config.ANTHROPIC_EFFORT},
     )
 
 
@@ -38,7 +40,7 @@ def _make_llm(temperature: float | None = None, *, model: str | None = None) -> 
 
 def build_complaints_agent(*, model: str | None = None):
     """Return a compiled LangGraph ReAct agent for complaint management."""
-    llm = _make_llm(temperature=0.3, model=model)
+    llm = _make_llm(model=model)
     prompt = get_complaints_prompt()
     return create_react_agent(
         model=llm,
@@ -53,7 +55,7 @@ def build_complaints_agent(*, model: str | None = None):
 
 def build_posting_agent(*, model: str | None = None):
     """Return a compiled LangGraph ReAct agent for content creation, posting, and email marketing."""
-    llm = _make_llm(temperature=0.8, model=model)
+    llm = _make_llm(model=model)
     prompt = get_posting_prompt()
     return create_react_agent(
         model=llm,
@@ -68,7 +70,7 @@ def build_posting_agent(*, model: str | None = None):
 
 def build_funnel_agent(*, model: str | None = None):
     """Return a compiled LangGraph ReAct agent for funnel / lead management."""
-    llm = _make_llm(temperature=0.2, model=model)
+    llm = _make_llm(model=model)
     prompt = get_funnel_prompt()
     return create_react_agent(
         model=llm,

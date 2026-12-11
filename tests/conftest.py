@@ -25,4 +25,4 @@ def isolated_data_dir(tmp_path, monkeypatch):
 
     set_storage(JsonStorage())
 
-    monkeypatch.setenv("OPENAI_API_KEY", "test-key-for-ci")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key-for-ci")

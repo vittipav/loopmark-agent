@@ -40,11 +40,11 @@ app = typer.Typer(add_completion=False, help="Marketing Agent — Auto-posting S
 _running = True
 
 
-def _require_openai_key() -> None:
+def _require_anthropic_key() -> None:
     from config import config
 
-    if not config.OPENAI_API_KEY or config.OPENAI_API_KEY.startswith("sk-..."):
-        console.print("[red]ERROR:[/red] Set OPENAI_API_KEY in your .env file.")
+    if not config.ANTHROPIC_API_KEY or config.ANTHROPIC_API_KEY.startswith("sk-ant-..."):
+        console.print("[red]ERROR:[/red] Set ANTHROPIC_API_KEY in your .env file.")
         raise typer.Exit(code=1)
 
 
@@ -104,7 +104,7 @@ def run(
     dry_run: bool = typer.Option(False, "--dry-run", help="Report due posts without publishing."),
 ):
     """Start the auto-posting scheduler."""
-    _require_openai_key()
+    _require_anthropic_key()
     if once:
         _run_once(dry_run=dry_run)
         return

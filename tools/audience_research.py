@@ -887,13 +887,13 @@ def _site_research_context(site: dict[str, Any]) -> str:
     return " ".join(p.strip() for p in parts if p and p.strip())
 
 
-def _resolve_openai_api_key(openai_api_key: str | None = None) -> str:
-    if openai_api_key and openai_api_key.strip():
-        return openai_api_key.strip()
+def _resolve_anthropic_api_key(anthropic_api_key: str | None = None) -> str:
+    if anthropic_api_key and anthropic_api_key.strip():
+        return anthropic_api_key.strip()
     try:
         from config import config
 
-        return config.OPENAI_API_KEY or ""
+        return config.ANTHROPIC_API_KEY or ""
     except Exception:
         return ""
 
@@ -902,19 +902,20 @@ def _analyze_with_llm(
     site_context: str,
     brand: str,
     url: str,
-    openai_api_key: str | None = None,
+    anthropic_api_key: str | None = None,
 ) -> dict[str, Any] | None:
-    api_key = _resolve_openai_api_key(openai_api_key)
+    api_key = _resolve_anthropic_api_key(anthropic_api_key)
     if not api_key:
         return None
     try:
         from config import config
-        from langchain_openai import ChatOpenAI
+        from langchain_anthropic import ChatAnthropic
 
-        llm = ChatOpenAI(
-            model=getattr(config, "OPENAI_MODEL", "gpt-4o"),
-            temperature=0.35,
+        llm = ChatAnthropic(
+            model=getattr(config, "ANTHROPIC_MODEL", "claude-opus-5-5"),
             api_key=api_key,
+            max_tokens=getattr(config, "ANTHROPIC_MAX_TOKENS", 16000),
+            output_config={"effort": getattr(config, "ANTHROPIC_EFFORT", "medium")},
         )
         prompt = f"""You are a B2B audience researcher. Analyze ONLY the website content below.
 Return valid JSON (no markdown) with this shape:
@@ -948,7 +949,7 @@ Website content:
 {site_context[:4500]}
 """
         response = llm.invoke(prompt)
-        content = str(response.content).strip()
+        content = response.text.strip()
         if content.startswith("```"):
             content = re.sub(r"^```(?:json)?|```$", "", content, flags=re.M).strip()
         data = json.loads(content)
@@ -965,14 +966,14 @@ def _analyze_site_content(
     url: str,
     industry: str,
     platforms: list[str],
-    openai_api_key: str | None = None,
+    anthropic_api_key: str | None = None,
 ) -> dict[str, Any]:
     context = _site_research_context(site)
     offerings = _extract_offerings(context, site)
     key_phrases = _extract_key_phrases_from_site(site)
     pain_points = _pain_points_from_online_presence(context, offerings, site)
 
-    llm_result = _analyze_with_llm(context, brand, url, openai_api_key)
+    llm_result = _analyze_with_llm(context, brand, url, anthropic_api_key)
     if llm_result:
         for persona in llm_result.get("personas", []):
             persona.setdefault("source", "website")
@@ -1055,7 +1056,7 @@ def personas_from_website(
     site: dict[str, Any],
     product_name: str | None = None,
     existing_audience: str | None = None,
-    openai_api_key: str | None = None,
+    anthropic_api_key: str | None = None,
 ) -> dict[str, Any]:
     title = site.get("title") or product_name or "Your business"
     description = site.get("description") or site.get("snippet") or ""
@@ -1092,7 +1093,7 @@ def personas_from_website(
             "analysis_source": "fallback",
         }
 
-    result = _analyze_site_content(site, brand, url, industry, platforms, openai_api_key)
+    result = _analyze_site_content(site, brand, url, industry, platforms, anthropic_api_key)
     if existing_audience and not result.get("suggested_target_audience"):
         result["suggested_target_audience"] = existing_audience
     return result
@@ -1159,7 +1160,7 @@ def research_audience(
     product_name: str | None = None,
     description: str | None = None,
     existing_audience: str | None = None,
-    openai_api_key: str | None = None,
+    anthropic_api_key: str | None = None,
 ) -> dict[str, Any]:
     if segment and segment_leads:
         result = personas_from_segment(segment, segment_leads, product_name)
@@ -1178,4 +1179,4 @@ def research_audience(
         site["description"] = description
     site = _enrich_site_with_social_crawl(site)
 
-    return personas_from_website(site, product_name, existing_audience, openai_api_key)
+    return personas_from_website(site, product_name, existing_audience, anthropic_api_key)
